@@ -17,7 +17,7 @@
 #define SMC_ENABLE_PUMP         0   // 无水泵
 #define SMC_ENABLE_WIFI         1   // WiFi款
 #define SMC_ENABLE_SELFTEST     1   // 自检模式
-#define SMC_ENABLE_FACTORY      0   // 无工程模式
+#define SMC_ENABLE_ENGINEER     1   // 工程模式
 #define SMC_ENABLE_FAULT        1
 #define SMC_ENABLE_SENSOR       1
 #define SMC_ENABLE_DISPLAY      1

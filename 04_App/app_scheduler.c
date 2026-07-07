@@ -37,6 +37,11 @@ extern unsigned char smc_lock_on_key(unsigned long key);
 extern void smc_mode_wake(void);
 extern unsigned char smc_mode_is_sleeping(void);
 extern unsigned char smc_mode_consume_wake(void);
+#if SMC_ENABLE_ENGINEER
+extern void smc_engineer_entry_check(unsigned long raw);
+extern unsigned char smc_engineer_on_key(unsigned long key);
+extern unsigned char smc_engineer_is_active(void);
+#endif
 
 // 短按分发链
 static void app_key_dispatch(unsigned long key)
@@ -129,6 +134,10 @@ void app_scheduler_10ms(void)
         }
     }
 
+#if SMC_ENABLE_ENGINEER
+    smc_engineer_entry_check(drv_touchGetRaw());
+#endif
+
     {
         unsigned char was_sleeping = g_stat.sleeping;
         unsigned long key;
@@ -143,6 +152,17 @@ void app_scheduler_10ms(void)
 
         key = drv_touchGetKey();
         combo = drv_touchGetCombo();
+
+#if SMC_ENABLE_ENGINEER
+        // 工程模式拦截所有按键
+        if (smc_engineer_is_active()) {
+            if (key) smc_engineer_on_key(key);
+            while (drv_touchGetCombo()) ;
+            srv_eepromSave();
+            return;
+        }
+#endif
+
         if (key) smc_mode_wake();
 
         // MODE 长按3s → 童锁

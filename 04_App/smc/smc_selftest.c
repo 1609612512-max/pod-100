@@ -24,6 +24,7 @@ static unsigned int  tick;        // 阶段计时(100ms)
 static unsigned int  combo_cnt;   // 双键按下计时(10ms)
 static unsigned int  window;      // 触发窗口计时(10ms)
 static unsigned char window_open; // 窗口开放中
+static unsigned char window_done; // 窗口已永久关闭
 
 // NTC 4次采样平均, 防显示跳动
 static signed int read_ntc_avg(void)
@@ -37,7 +38,7 @@ static signed int read_ntc_avg(void)
 void smc_selftest_init(void)
 {
     state = 0; tick = 0; combo_cnt = 0;
-    window = 0; window_open = 0;
+    window = 0; window_open = 0; window_done = 0;
 }
 
 unsigned char smc_selftest_is_active(void)
@@ -47,8 +48,8 @@ unsigned char smc_selftest_is_active(void)
 
 void smc_selftest_10ms(unsigned long keys)
 {
-    // 上电初始化完成(active=0)后打开窗口
-    if (!smc_powerup_is_active() && !window_open && state == 0) {
+    // 上电初始化完成(active=0)后打开窗口(仅一次)
+    if (!smc_powerup_is_active() && !window_open && !window_done && state == 0) {
         window_open = 1;
         window = 0;
     }
@@ -59,6 +60,7 @@ void smc_selftest_10ms(unsigned long keys)
     window++;
     if (window > WINDOW_TICKS) {
         window_open = 0;
+        window_done = 1;
         return;
     }
 

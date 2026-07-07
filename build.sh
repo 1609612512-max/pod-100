@@ -108,6 +108,7 @@ cc "04_App/smc/smc_buzzer.c"
 cc "04_App/smc/smc_wifi.c"
 cc "04_App/smc/smc_selftest.c"
 cc "04_App/smc/smc_defrost.c"
+cc "04_App/smc/smc_engineer.c"
 cc "04_App/smc/smc_arbitrate.c"
 
 # 第5轮: 根目录 g_sys.c
@@ -130,7 +131,7 @@ for f in *.obj; do
     else OBJS="$OBJS, $f"
     fi
 done
-LIBS="../sdk/SC95F8X7X_HighSensitive_lib_T1_L_V2.2.0.LIB, ../sdk/SC95FXX7X_IAP_L_lib_V1.5.0.LIB, ../sdk/SC95FXX7X_CRC_L_lib_V1.0.0.LIB"
+LIBS="../sdk/SC95F8X7X_HighSensitive_lib_T1_L_V2.2.0.LIB, ../sdk/SC95FXX7X_IAP_L_lib_V1.4.0.LIB, ../sdk/SC95FXX7X_CRC_L_lib_V1.0.0.LIB"
 echo "$OBJS, $LIBS TO FIRMWARE_POD100" > lx.txt
 out=$("$LX51" "@lx.txt" 2>&1)
 echo "$out"

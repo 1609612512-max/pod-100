@@ -78,5 +78,8 @@
 #if SMC_ENABLE_DEFROST
 #include "smc/smc_defrost.h"
 #endif
+#if SMC_ENABLE_ENGINEER
+#include "smc/smc_engineer.h"
+#endif
 
 #endif

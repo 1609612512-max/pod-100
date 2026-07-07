@@ -45,7 +45,9 @@ unsigned char smc_constwet_on_key(unsigned long key)
         drv_tm1668_set_led(LED_HUMID, 0);
         drv_tm1668_set_led(LED_PCT, 0);
         setting = 0; r_phase = R_IDLE;
-        return 0;
+        drv_buzzerBeep(1);
+        srv_eepromMarkDirty();
+        return 1;
     }
 
     if (key & K_HUMID) {

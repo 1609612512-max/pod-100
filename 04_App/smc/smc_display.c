@@ -9,6 +9,9 @@
 #include "smc_selftest.h"
 #include "smc_defrost.h"
 #include "product_config.h"
+#if SMC_ENABLE_ENGINEER
+#include "smc_engineer.h"
+#endif
 #include "g_sys.h"
 #include "drv_tm1668.h"
 
@@ -64,6 +67,16 @@ void smc_display_tick200ms(void)
         drv_tm1668_set_digit_raw(TM1668_DIGIT_RIGHT, SEG_L);
         return;
     }
+
+    // 工程模式: 显示风机占空比
+#if SMC_ENABLE_ENGINEER
+    if (smc_engineer_is_active()) {
+        d = smc_engineer_get_duty();
+        drv_tm1668_set_digit(TM1668_DIGIT_LEFT, d / 10);
+        drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, d % 10);
+        return;
+    }
+#endif
 
     if (!g_stat.powered) {
         drv_tm1668_set_digit(TM1668_DIGIT_LEFT, 10);  // 清空显示

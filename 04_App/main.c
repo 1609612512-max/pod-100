@@ -35,6 +35,9 @@ void main(void)
     smc_fault_init();
     smc_wifi_init();
     smc_powerup_init();
+#if SMC_ENABLE_ENGINEER
+    smc_engineer_init();
+#endif
 
 #if SMC_ENABLE_WIFI
     wifi_protocol_init();
