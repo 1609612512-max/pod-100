@@ -40,23 +40,25 @@ void srv_eepromSave(void)
     IAP_EEPROMProgramByteOption(NVR_BASE + 1, NVR_MAGIC1);
     IAP_EEPROMProgramByteOption(NVR_BASE + 2, g_stat.mode);
     IAP_EEPROMProgramByteOption(NVR_BASE + 3, g_stat.hum_target);
+    IAP_EEPROMProgramByteOption(NVR_BASE + 4, g_stat.powered);
     EA = tmp_ea;
 }
 
 unsigned char srv_eepromLoad(void)
 {
-    unsigned char m0, m1, mode, hum, fan;
+    unsigned char m0, m1, mode, hum, pw;
 
     m0   = IAP_Read(NVR_BASE + 0, IAP_EEPROM);
     m1   = IAP_Read(NVR_BASE + 1, IAP_EEPROM);
     mode = IAP_Read(NVR_BASE + 2, IAP_EEPROM);
     hum  = IAP_Read(NVR_BASE + 3, IAP_EEPROM);
-    fan  = IAP_Read(NVR_BASE + 4, IAP_EEPROM); (void)fan;
+    pw   = IAP_Read(NVR_BASE + 4, IAP_EEPROM);
 
     if (m0 == NVR_MAGIC0 && m1 == NVR_MAGIC1) {
         if (mode <= MODE_CONSTWET) g_stat.mode = mode;
         if (hum >= HUM_MIN && hum <= HUM_MAX) g_stat.hum_target = hum;
-        return 1;  // 有记忆
+        if (pw) g_stat.powered = 1;            // 恢复开机状态
+        return g_stat.powered;                  // 返回1=需要auto-on
     } else {
         // 首次上电或EEPROM被擦: 同步写默认初始化
         bit tmp_ea = EA;
@@ -66,6 +68,7 @@ unsigned char srv_eepromLoad(void)
         IAP_EEPROMProgramByteOption(NVR_BASE + 1, NVR_MAGIC1);
         IAP_EEPROMProgramByteOption(NVR_BASE + 2, g_stat.mode);
         IAP_EEPROMProgramByteOption(NVR_BASE + 3, g_stat.hum_target);
+        IAP_EEPROMProgramByteOption(NVR_BASE + 4, 0);  // 默认待机
         EA = tmp_ea;
         return 0;  // 首次上电
     }

@@ -43,8 +43,8 @@ void main(void)
     wifi_protocol_init();
 #endif
 
+    // 恢复掉电记忆: 返回1=掉电前开机状态 → auto-on
     if (srv_eepromLoad()) {
-        // 掉电记忆有效: 直接进工作状态, 跳过待机
         smc_power_auto_on();
     }
 

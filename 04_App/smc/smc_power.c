@@ -8,6 +8,7 @@
 #include "drv_comp.h"
 #include "drv_buzzer.h"
 #include "drv_tm1668.h"
+#include "srv_eeprom.h"
 
 static unsigned char fan_startup_tick;
 static unsigned char comp_delay_tick;
@@ -61,6 +62,7 @@ unsigned char smc_power_on_key(unsigned long key)
         }
         drv_tm1668_clear();
         drv_buzzerBeep(1);
+        srv_eepromMarkDirty();  // 记忆关机状态
     } else {
         // 开机 (mode由EEPROM记忆, srv_eepromLoad已恢复; 初次上电=0=MODE_DRY)
         if (g_stat.timer_active && g_stat.timer_dir == 1) smc_timer_init();
@@ -76,6 +78,7 @@ unsigned char smc_power_on_key(unsigned long key)
         comp_delay_tick  = 0;  // 不需要, 压机跟随风机启动
         drv_fanSetDuty(FAN_DUTY_HIGH);
         drv_buzzerBeep(1);
+        srv_eepromMarkDirty();  // 记忆开机状态
     }
     return 1;
 }
