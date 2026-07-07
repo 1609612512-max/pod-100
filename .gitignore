@@ -1,0 +1,11 @@
+# 编译产物
+*.LST
+*.obj
+*.hex
+*.MAP
+*.SBR
+Output/FIRMWARE_POD100
+Output/lx.txt
+
+# 构建缓存
+build/
