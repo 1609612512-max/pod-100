@@ -24,7 +24,7 @@ static unsigned int  set_tick;
 static unsigned char setting_val;
 static unsigned char flash_on;
 static unsigned char r_phase;       // 达湿停机阶段
-static unsigned int  r_tick;
+static unsigned long r_tick;   // 4h=144000 tick, unsigned int溢出
 
 void smc_constwet_init(void)
 {
@@ -57,7 +57,6 @@ unsigned char smc_constwet_on_key(unsigned long key)
         } else {
             setting_val += HUM_STEP;
             if (setting_val > HUM_MAX) setting_val = HUM_MIN;
-            g_stat.hum_target = setting_val;
             srv_eepromMarkDirty();
         }
         setting = 1; set_tick = 0;
@@ -91,11 +90,10 @@ void smc_constwet_tick100ms(void)
             drv_tm1668_set_digit(TM1668_DIGIT_LEFT, setting_val / 10);
             drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, setting_val % 10);
             if (drv_touchGetRaw() & K_HUMID) {
-                if (set_tick >= 5) {
+                if (set_tick >= 50) {  // 0.5s步进
                     set_tick = 0;
                     setting_val += HUM_STEP;
                     if (setting_val > HUM_MAX) setting_val = HUM_MIN;
-                    g_stat.hum_target = setting_val;
                 }
             } else { setting = 1; set_tick = 0; }
         } else if (setting == 1) {
@@ -108,9 +106,12 @@ void smc_constwet_tick100ms(void)
             drv_tm1668_set_digit(TM1668_DIGIT_LEFT, flash_on ? (setting_val / 10) : 10);
             drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, flash_on ? (setting_val % 10) : 10);
             if (set_tick >= 30) {
-                setting = 0; r_phase = R_IDLE;  // 确认目标后重置达湿状态
-                g_stat.hum_target = setting_val;
-                srv_eepromMarkDirty();
+                setting = 0;
+                if (setting_val != g_stat.hum_target) {
+                    r_phase = R_IDLE;           // 目标变了才清达湿状态
+                    g_stat.hum_target = setting_val;
+                    srv_eepromMarkDirty();
+                }
             }
         }
         return;
@@ -120,6 +121,10 @@ void smc_constwet_tick100ms(void)
     delta = (signed int)g_sens.hum_current - (signed int)g_stat.hum_target;
 
     if (r_phase > R_IDLE) {
+        // 达湿循环中, 压机保护解除后自动停机
+        if (g_out.comp_run && smc_power_can_stop_comp()) {
+            drv_compOff(); g_out.comp_run = 0;
+        }
         r_tick++;
         if (r_phase == R_FAN) {  // 低档20s
             drv_fanSetDuty(FAN_DUTY_LOW);
@@ -156,13 +161,11 @@ void smc_constwet_tick100ms(void)
     /* ── 正常工作 ── */
     if (delta <= 0) {
         if (g_out.comp_run) {
-            // 压机还在运行，首次达湿 → 进入REACHED循环
+            // 达湿: 尝试停压机(受6min保护约束), 风机20s计时独立运行
             if (smc_power_can_stop_comp()) {
                 drv_compOff(); g_out.comp_run = 0;
-                r_phase = R_FAN; r_tick = 0;  // 进入20s低档
-            } else {
-                drv_fanSetDuty(FAN_DUTY_LOW);  // 6分钟保护中, 风机低档
             }
+            r_phase = R_FAN; r_tick = 0;   // 风机低档20s, 不等压机
             return;
         }
         // 压机已停(开关机/达湿/改目标), 但保护已过

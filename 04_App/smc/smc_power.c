@@ -54,7 +54,7 @@ unsigned char smc_power_on_key(unsigned long key)
         // 水满/水箱不在位 → 跳过风干, 直接全关
         if (g_sens.water_full || g_sens.tank_absent) {
             drv_fanSetDuty(0);
-        } else if (comp_was_running) {   // 压机之前正在运行 → 进风干
+        } else if (comp_was_running && g_prot.comp_run_sec > 100) {  // 压机运行超10s→进风干
             g_stat.dry_mode = 1;
             fan_dry_tick = FAN_DRY_SEC * 10;  // 转换成100ms tick
         } else {

@@ -41,6 +41,12 @@ extern unsigned char smc_mode_consume_wake(void);
 extern void smc_engineer_entry_check(unsigned long raw);
 extern unsigned char smc_engineer_on_key(unsigned long key);
 extern unsigned char smc_engineer_is_active(void);
+#if SMC_ENABLE_REFRIGERANT
+extern void smc_refrigerant_entry_check(unsigned long raw);
+extern void smc_refrigerant_tick100ms(void);
+extern unsigned char smc_refrigerant_is_active(void);
+extern void smc_refrigerant_power_key(void);
+#endif
 #endif
 
 // 短按分发链
@@ -138,6 +144,10 @@ void app_scheduler_10ms(void)
     smc_engineer_entry_check(drv_touchGetRaw());
 #endif
 
+#if SMC_ENABLE_REFRIGERANT
+    smc_refrigerant_entry_check(drv_touchGetRaw());
+#endif
+
     {
         unsigned char was_sleeping = g_stat.sleeping;
         unsigned long key;
@@ -163,12 +173,22 @@ void app_scheduler_10ms(void)
         }
 #endif
 
+#if SMC_ENABLE_REFRIGERANT
+        // 制冷自检: POWER键退出
+        if (smc_refrigerant_is_active()) {
+            if (key & K_POWER) smc_refrigerant_power_key();
+            while (drv_touchGetCombo()) ;
+            srv_eepromSave();
+            return;
+        }
+#endif
+
         if (key) smc_mode_wake();
 
-        // MODE 长按3s → 童锁
+        // MODE 长按3s → 童锁 (仅开机状态)
         {
             static unsigned int lock_hold;
-            if (drv_touchGetRaw() & K_MODE) {
+            if (g_stat.powered && (drv_touchGetRaw() & K_MODE)) {
                 lock_hold++;
                 if (lock_hold >= 300) {
                     lock_hold = 0;
@@ -199,6 +219,9 @@ void app_scheduler_100ms(void)
 {
     if (!g_stat.powered) coil_disp_active = 0;
     smc_powerup_tick100ms();
+#if SMC_ENABLE_REFRIGERANT
+    if (smc_refrigerant_is_active()) { smc_refrigerant_tick100ms(); return; }
+#endif
     if (smc_selftest_is_active()) { smc_selftest_tick100ms(); return; }
     smc_selftest_tick100ms();
     smc_defrost_tick100ms();

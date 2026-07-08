@@ -81,5 +81,8 @@
 #if SMC_ENABLE_ENGINEER
 #include "smc/smc_engineer.h"
 #endif
+#if SMC_ENABLE_REFRIGERANT
+#include "smc/smc_refrigerant.h"
+#endif
 
 #endif

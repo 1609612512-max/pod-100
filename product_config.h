@@ -24,6 +24,7 @@
 #define SMC_ENABLE_BUZZER       1
 #define SMC_ENABLE_ARBITRATE    1
 #define SMC_ENABLE_NOPOT        0   // 无无桶模式
+#define SMC_ENABLE_REFRIGERANT  1   // 制冷系统自检
 
 // === 产品参数 (美规) ===
 #define HUM_DEFAULT      55      // 出厂默认湿度 %
@@ -42,7 +43,7 @@
 
 #define FAN_DRY_SEC       99     // 风干持续秒数
 #define REACHED_FAN_SEC   20     // 达湿风机低档20s
-#define REACHED_WAIT_SEC  180    // 达湿等待3min
+#define REACHED_WAIT_SEC  14400  // 达湿等待4h
 #define FAN_STARTUP_SEC   10    // 风机启动高档秒数
 #define COMP_DELAY_SEC    10     // 压机延时启动秒数
 
@@ -58,6 +59,8 @@
 #define FAULT_E2        2
 #define FAULT_L3        3
 #define FAULT_L4        4
+
+#define SMC_ENABLE_SW_QUERY     1   // 软件查询 (NA)
 
 // === 显示编码 ===
 #define DISP_CODE_NONE    0

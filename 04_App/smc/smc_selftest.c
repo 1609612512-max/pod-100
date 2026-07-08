@@ -9,6 +9,7 @@
 #include "drv_tm1668.h"
 #include "drv_ntc.h"
 #include "drv_buzzer.h"
+#include "srv_eeprom.h"
 
 #define COMBO_HOLD   300   // 双键长按3s (300×10ms)
 #define WINDOW_TICKS 300   // 3秒窗口 (300×10ms)
@@ -71,6 +72,8 @@ void smc_selftest_10ms(unsigned long keys)
             // 触发自检
             combo_cnt = 0; window_open = 0;
             state = 1; tick = 0;
+            g_compress = 1;               // 开启缩时
+            srv_eepromFactoryReset();     // 清掉电记忆, 下次上电出厂默认
             drv_tm1668_all_on();          // LED全亮
             drv_tm1668_set_digit(TM1668_DIGIT_LEFT, 8);
             drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, 8);
@@ -90,15 +93,15 @@ void smc_selftest_tick100ms(void)
 
     if (state == 1) {  // 数码管88+LED全亮 2s
         if (tick >= 20) { state = 2; tick = 0; }
-    } else if (state == 2) {  // 盘管温度 5s (read_ntc_avg返回°C×10)
+    } else if (state == 2) {  // 盘管温度 5s
         signed int t = read_ntc_avg();
-        if (t < 0) t = 0;  // 负值显示00
+        if (t < 0) t = 0;
         d = (unsigned char)(t / 10);
         drv_tm1668_set_digit(TM1668_DIGIT_LEFT, d / 10);
         drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, d % 10);
         if (tick >= 50) { state = 3; tick = 0; }
     } else if (state == 3) {  // "F-" + 风扇高档 2s
-        P16 = 1;  // DJKZ供电, 让风扇先转
+        P16 = 1;
         drv_fanSetDuty(FAN_DUTY_HIGH);
         drv_tm1668_set_digit_raw(TM1668_DIGIT_LEFT, SEG_F);
         drv_tm1668_set_digit_raw(TM1668_DIGIT_RIGHT, SEG_DASH);
@@ -110,7 +113,7 @@ void smc_selftest_tick100ms(void)
         drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, d % 10);
         if (tick >= 30) { state = 5; tick = 0; }
     } else if (state == 5) {  // "C-" + 压机启动 2s
-        drv_compOn(); g_out.comp_run = 1;  // P16已在Phase3开启
+        drv_compOn(); g_out.comp_run = 1;
         drv_tm1668_set_digit_raw(TM1668_DIGIT_LEFT, SEG_C);
         drv_tm1668_set_digit_raw(TM1668_DIGIT_RIGHT, SEG_DASH);
         if (tick >= 20) { state = 6; tick = 0; }
@@ -119,18 +122,16 @@ void smc_selftest_tick100ms(void)
         drv_tm1668_set_digit(TM1668_DIGIT_LEFT, d / 10);
         drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, d % 10);
         if (tick >= 60) { state = 7; tick = 0; }
-    } else if (state == 7) {  // 显示t5 1s → 开机(清残留)
+    } else if (state == 7) {  // 显示t5 → 回待机, 缩时保持
         drv_tm1668_set_digit_raw(TM1668_DIGIT_LEFT, SEG_t);
         drv_tm1668_set_digit_raw(TM1668_DIGIT_RIGHT, SEG_5);
         if (tick >= 10) {
             state = 0;
             drv_tm1668_clear();
-            g_stat.powered = 1;
-            g_stat.dry_mode = 0;
-            g_stat.mode = MODE_DRY;
-            g_stat.fault = FAULT_NONE;
-            drv_fanSetDuty(FAN_DUTY_HIGH);
-            drv_buzzerBeep(1);
+            drv_fanSetDuty(0);
+            drv_compOff(); g_out.comp_run = 0;
+            P16 = 0;
+            // g_compress 保持=1, 定时/除霜继续缩时
         }
     }
 }

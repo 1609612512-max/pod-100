@@ -38,6 +38,9 @@ void main(void)
 #if SMC_ENABLE_ENGINEER
     smc_engineer_init();
 #endif
+#if SMC_ENABLE_REFRIGERANT
+    smc_refrigerant_init();
+#endif
 
 #if SMC_ENABLE_WIFI
     wifi_protocol_init();

@@ -9,15 +9,15 @@
 
 #if SMC_ENABLE_DEFROST
 
-// 实际时间 (100ms tick)
-#define COMP_20MIN   12000  // 20min
-#define COMP_25MIN   15000  // 25min
-#define NEG5_2MIN    1200   // ≤-5°C持续2min
-#define NEG5_20MIN   12000  // -5~0°C持续20min
-#define DEFROST_MAX  5100   // 最大化霜8.5min
-#define DEFROST_EXIT 4800   // 8min后可提前退出
-#define SAMPLE_INT   300    // 每30s采样 (条件②)
-#define HIST_DEPTH   8      // 8×30s=4min历史
+// 实际时间 (100ms tick) — 自检缩时
+#define COMP_20MIN   ST(12000)  // 20min
+#define COMP_25MIN   ST(15000)  // 25min
+#define NEG5_2MIN    ST(1200)   // ≤-5°C持续2min
+#define NEG5_20MIN   ST(12000)  // -5~0°C持续20min
+#define DEFROST_MAX  ST(5100)   // 最大化霜8.5min
+#define DEFROST_EXIT ST(4800)   // 8min后可提前退出
+#define SAMPLE_INT   ST(300)    // 每30s采样 (条件②)
+#define HIST_DEPTH   8          // 8×30s=4min历史 (采样间隔会缩, 深度不变)
 
 #define SEG_H  0x76
 #define SEG_S  0x6D

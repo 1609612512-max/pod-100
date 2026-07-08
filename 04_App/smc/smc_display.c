@@ -12,7 +12,11 @@
 #if SMC_ENABLE_ENGINEER
 #include "smc_engineer.h"
 #endif
+#if SMC_ENABLE_REFRIGERANT
+#include "smc_refrigerant.h"
+#endif
 #include "g_sys.h"
+#include "drv_touch.h"
 #include "drv_tm1668.h"
 
 // 段码
@@ -30,7 +34,10 @@ void smc_display_tick200ms(void)
 {
     unsigned char d;
 
-    // 自检中跳过
+    // 自检/制冷自检中跳过
+#if SMC_ENABLE_REFRIGERANT
+    if (smc_refrigerant_is_active()) return;
+#endif
     if (smc_selftest_is_active()) return;
     // 化霜中跳过
     if (smc_defrost_is_active()) return;
@@ -74,6 +81,15 @@ void smc_display_tick200ms(void)
         d = smc_engineer_get_duty();
         drv_tm1668_set_digit(TM1668_DIGIT_LEFT, d / 10);
         drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, d % 10);
+        return;
+    }
+#endif
+
+#if SMC_ENABLE_SW_QUERY
+    // 软件查询: 待机 MODE+POWER → NA
+    if (!g_stat.powered && ((drv_touchGetRaw() & (K_MODE|K_POWER)) == (K_MODE|K_POWER))) {
+        drv_tm1668_set_digit_raw(TM1668_DIGIT_LEFT, 0x54);  // n
+        drv_tm1668_set_digit_raw(TM1668_DIGIT_RIGHT, 0x77); // A
         return;
     }
 #endif

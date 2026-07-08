@@ -125,7 +125,14 @@ void smc_timer_tick100ms(void)
             drv_tm1668_set_digit(TM1668_DIGIT_LEFT, hours / 10);
             drv_tm1668_set_digit(TM1668_DIGIT_RIGHT, hours % 10);
         }
-        if (hour_tick > 0 && --hour_tick == 0) {
+        if (hour_tick > 0) {
+            if (g_compress) {
+                if (hour_tick > 60) hour_tick -= 60; else hour_tick = 0;
+            } else {
+                hour_tick--;
+            }
+        }
+        if (hour_tick == 0) {
             state = T_IDLE; hours = 0; g_stat.timer_active = 0;
             drv_tm1668_set_led(LED_HOUR, 0); drv_tm1668_set_led(LED_TIMER, 0);
             drv_buzzerBeep(6);

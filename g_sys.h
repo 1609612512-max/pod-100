@@ -47,7 +47,7 @@ typedef struct {
 
 // ── 保护/时序 ──
 typedef struct {
-    unsigned int  comp_run_sec;
+    unsigned long comp_run_sec;
     unsigned int  comp_off_sec;
     unsigned char comp_protect_ok :1;
     unsigned char emergency_stop  :1;
@@ -58,5 +58,10 @@ extern g_sensors_t  g_sens;
 extern g_states_t   g_stat;
 extern g_outputs_t  g_out;
 extern g_protect_t  g_prot;
+
+extern unsigned char g_compress;    // 0=正常 1=缩时(自检模式)
+
+// 缩时宏: 自检模式下所有计时 /10+1
+#define ST(x)  (g_compress ? ((unsigned int)(x) / 60u + 1u) : (unsigned int)(x))
 
 #endif
