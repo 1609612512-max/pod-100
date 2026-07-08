@@ -40,6 +40,7 @@ void smc_engineer_enter(void)
     active = 1;
     duty = FAN_DUTY_HIGH;
     duty_idx = 2;
+    P16 = 1;               // 开12V供电(风机)
     drv_fanSetDuty(duty);
     drv_buzzerBeep(1);
 }
@@ -48,6 +49,7 @@ void smc_engineer_exit(void)
 {
     active = 0;
     drv_fanSetDuty(0);
+    P16 = 0;               // 关12V
     drv_tm1668_clear();
     drv_tm1668_flush();
     drv_buzzerBeep(1);

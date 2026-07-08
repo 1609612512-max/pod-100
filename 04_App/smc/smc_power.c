@@ -9,11 +9,15 @@
 #include "drv_buzzer.h"
 #include "drv_tm1668.h"
 #include "srv_eeprom.h"
+#if SMC_ENABLE_ENGINEER
+#include "smc_engineer.h"
+#endif
 
 static unsigned char fan_startup_tick;
 static unsigned char comp_delay_tick;
 static unsigned int fan_dry_tick;
 static unsigned int rest_tick;     // 8小时休息计时
+static unsigned char comp_was_on;  // 压机曾运行过
 
 void smc_power_init(void)
 {
@@ -26,6 +30,7 @@ void smc_power_init(void)
     g_prot.comp_protect_ok = 1;
     g_prot.emergency_stop = 0;
     fan_startup_tick = 0; comp_delay_tick = 0; fan_dry_tick = 0; rest_tick = 0;
+    comp_was_on = 0;
     P16 = 0;  // 待机断12V供电
     drv_fanSetDuty(0);
     drv_compOff();
@@ -107,7 +112,11 @@ void smc_power_tick100ms(void)
     }
 
     if (!g_stat.powered) {
-        if (!g_stat.dry_mode) P16 = 0;
+        if (!g_stat.dry_mode
+#if SMC_ENABLE_ENGINEER
+            && !smc_engineer_is_active()
+#endif
+        ) P16 = 0;
         return;
     }
 
@@ -124,8 +133,18 @@ void smc_power_tick100ms(void)
     }
 
     // 运行计时 (100ms tick)
-    if (g_out.comp_run) { g_prot.comp_run_sec++; g_prot.comp_off_sec = 0; }
-    else                { g_prot.comp_off_sec++; g_prot.comp_run_sec = 0; }
+    if (g_out.comp_run) {
+        g_prot.comp_run_sec++;
+        g_prot.comp_off_sec = 0;
+        comp_was_on = 1;
+    } else {
+        g_prot.comp_run_sec = 0;
+        if (comp_was_on) {
+            if (g_prot.comp_off_sec < 65535) g_prot.comp_off_sec++;
+        } else {
+            g_prot.comp_off_sec = 0;  // 从未运行过 → 不进3min保护
+        }
+    }
 
     // 8小时休息: 压机连转8h→停8min→重启
     if (g_out.comp_run && g_prot.comp_run_sec >= COMP_8H_RUN_SEC * 10) {
@@ -184,6 +203,11 @@ void smc_power_auto_on(void)
     g_stat.powered = 1;
     g_stat.dry_mode = 0;
     P16 = 1;
+    g_prot.comp_run_sec = 0;    // 清压机保护
+    g_prot.comp_off_sec = 0;
+    g_prot.comp_protect_ok = 1;
+    g_prot.emergency_stop = 0;
+    comp_was_on = 0;            // 掉电后从未运行过
     fan_startup_tick = FAN_STARTUP_SEC * 10;
     drv_fanSetDuty(FAN_DUTY_HIGH);
 }
