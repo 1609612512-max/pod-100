@@ -8,13 +8,12 @@
 #if SMC_ENABLE_WIFI
 #include "wifi/mcu_uart_adapt.h"
 #include "wifi/cloud_system.h"
-extern volatile unsigned int g_frame_count;
-
 #define LED_WIFI 1
 
 static unsigned char in_pairing;
 static unsigned int  cooldown;
 static unsigned char prev_state;
+static unsigned char led_tick;   // LED闪烁计时(100ms)
 
 void smc_wifi_init(void)
 {
@@ -35,17 +34,19 @@ void smc_wifi_tick100ms(void)
         return;
     }
 
-    // 配网中(由用户长按触发) → 闪烁
+    // 配网中(由用户长按触发) → 快闪/慢闪
     if (in_pairing) {
-        if (ws == 0x05) {  // 超时回到低功耗
+        led_tick++;
+        if (ws == 0x04) { in_pairing = 0; drv_tm1668_set_led(LED_WIFI, 1); return; }
+        if (ws == 0x05) {
             cooldown++;
             if (cooldown >= 100) { cooldown = 0; in_pairing = 0; }
         }
-        // 闪烁: 配网状态(0x00/01/06)快闪, 连路由(0x02/03)慢闪
-        if (ws == 0x00 || ws == 0x02 || ws == 0x03) {
-            drv_tm1668_set_led(LED_WIFI, (g_frame_count & 0x02) ? 1 : 0);
-        } else if (ws == 0x01 || ws == 0x06) {
-            drv_tm1668_set_led(LED_WIFI, (g_frame_count & 0x04) ? 1 : 0);
+        // 快闪(1s2次): SmartConfig(0x00) / 连路由(0x02-0x03) / 初始
+        if (ws == 0x00 || ws == 0x02 || ws == 0x03 || ws == 0xFF) {
+            drv_tm1668_set_led(LED_WIFI, (led_tick & 0x02) ? 1 : 0);
+        } else {  // 慢闪(1s1次): AP(0x01) / BLE+AP(0x06) / 低功耗(0x05)
+            drv_tm1668_set_led(LED_WIFI, (led_tick & 0x04) ? 1 : 0);
         }
         return;
     }
